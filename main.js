@@ -234,8 +234,6 @@ class DaikinCloudAdapter extends utils.Adapter {
                     write: false,
                 },
             },
-            undefined,
-            this.knownDevices[deviceId].cloudConnected,
         );
 
         this.knownDevices[deviceId].lastUpdated = dev.getLastUpdated().getTime();
@@ -250,8 +248,6 @@ class DaikinCloudAdapter extends utils.Adapter {
                     write: false,
                 },
             },
-            undefined,
-            this.knownDevices[deviceId].lastUpdated,
         );
 
         dev.on('updated', async () => {
@@ -531,6 +527,16 @@ class DaikinCloudAdapter extends utils.Adapter {
             if (val !== undefined) {
                 this.log.debug(`Set initial state value: ${stateId} = ${val}`);
                 await this.setState(stateId, val, true);
+            }
+        }
+
+        // Initialize status explicitly after the object queue, including on restarts.
+        for (const [id, device] of Object.entries(this.knownDevices)) {
+            if (typeof device.cloudConnected === 'boolean') {
+                await this.setState(`${id}.cloudConnected`, device.cloudConnected, true);
+            }
+            if (Number.isFinite(device.lastUpdated)) {
+                await this.setState(`${id}.lastUpdateReceived`, device.lastUpdated, true);
             }
         }
 
